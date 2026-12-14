@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TagInput 编辑状态切换</title>
+<link rel="stylesheet" href="https://unpkg.com/tdesign-vue-next@1.21.1/dist/tdesign.min.css">
+<style>body { margin: 0; background: #f4f6f9; color: #1f2329; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 36px 30px 40px; }
+.eyebrow { color: #5d6380; font-size: 13px; letter-spacing: .3px; }
+h1 { margin: 10px 0 8px; font-size: 28px; font-weight: 650; }
+.intro { color: #666b76; margin: 0 0 24px; line-height: 1.7; }
+.case-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.case-card { padding: 22px 24px; background: white; border: 1px solid #e5e8ed; border-radius: 10px; box-shadow: 0 2px 6px #1f232904; }
+.control { margin-bottom: 18px; }
+.card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.case-card p { color: #787e8c; font-size: 13px; margin: 12px 0 18px; line-height: 1.5; }
+.badge { background: #f0f1f5; color: #7b808b; padding: 3px 9px; border-radius: 5px; font-size: 12px; }
+.badge.editable { background: #e8f6ef; color: #18834f; }
+.card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
+.event-count { color: #8b909b; font-size: 12px; }
+@media (max-width: 700px) { main { padding: 24px 16px; } .case-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body><div id="app"></div>
+<script src="https://unpkg.com/vue@3.5.47/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/tdesign-vue-next@1.21.1/dist/tdesign.min.js"></script>
+<script>const { createApp, defineComponent, h, ref } = Vue;
+const { TagInput, Form, Button } = TDesign;
+
+const StateCase = defineComponent({
+  props: { mode: String, inherited: Boolean },
+  setup(props) {
+    const locked = ref(true);
+    const changeCount = ref(0);
+    const stateName = props.mode === 'disabled' ? '禁用' : '只读';
+    const caseName = `${props.inherited ? 'form-' : ''}${props.mode}`;
+    const renderInput = () => h(TagInput, {
+      ...(!props.inherited ? { [props.mode]: locked.value } : {}),
+      clearable: true,
+      defaultValue: ['Alpha', 'Beta'],
+      placeholder: '添加标签',
+      onChange: () => changeCount.value++,
+    });
+    return () => h('section', { class: 'case-card', 'data-case': caseName }, [
+      h('div', { class: 'card-header' }, [
+        h('h2', `${props.inherited ? '继承 Form' : '组件属性'} · ${stateName}`),
+        h('span', { class: ['badge', !locked.value && 'editable'] }, locked.value ? stateName : '可编辑'),
+      ]),
+      h('p', '解除限制后，将鼠标移到输入框右侧，检查清空按钮。'),
+      props.inherited
+        ? h(Form, { [props.mode]: locked.value }, { default: renderInput })
+        : renderInput(),
+      h('div', { class: 'card-footer' }, [
+        h(Button, { theme: 'primary', variant: locked.value ? 'base' : 'outline', onClick: () => locked.value = !locked.value }, { default: () => locked.value ? (props.mode === 'disabled' ? '启用编辑' : '解除只读') : `恢复${stateName}` }),
+        h('span', { class: 'event-count' }, `change 次数：${changeCount.value}`),
+      ]),
+    ]);
+  },
+});
+const App = defineComponent({
+  setup() {
+    const controlValue = ref(['Alpha', 'Beta']);
+    return () => h('main', [
+      h('div', { class: 'eyebrow' }, 'TDesign Vue Next / TagInput'),
+      h('h1', 'TagInput 编辑状态切换'),
+      h('p', { class: 'intro' }, '相同的标签数据，比较初始可编辑与解除禁用、只读后的清空交互。'),
+      h('section', { class: 'case-card control', 'data-case': 'control' }, [
+        h('div', { class: 'card-header' }, [h('h2', '初始可编辑'), h('span', { class: 'badge editable' }, '对照组')]),
+        h('p', '悬停时右侧应出现清空按钮，点击后清空全部标签。'),
+        h(TagInput, { clearable: true, value: controlValue.value, onChange: (value) => controlValue.value = value }),
+        h('div', { class: 'card-footer' }, [h(Button, { variant: 'outline', onClick: () => controlValue.value = ['Alpha', 'Beta'] }, { default: () => '重置标签' })]),
+      ]),
+      h('div', { class: 'case-grid' }, [
+        h(StateCase, { mode: 'disabled' }),
+        h(StateCase, { mode: 'readonly' }),
+        h(StateCase, { mode: 'disabled', inherited: true }),
+        h(StateCase, { mode: 'readonly', inherited: true }),
+      ]),
+    ]);
+  },
+});
+createApp(App).mount('#app');</script>
+</body></html>
