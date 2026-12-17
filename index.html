@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>范围输入框 · 只读与清空</title>
+<link rel="stylesheet" href="https://unpkg.com/tdesign-vue-next@1.21.1/dist/tdesign.min.css">
+<style>body { margin:0; background:#f4f6f9; color:#1f2329; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+main { max-width:1080px; margin:0 auto; padding:32px 24px; }
+.eyebrow { color:#737b8c; font-size:13px; }
+.page-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:10px; }
+h1 { font-size:27px; margin:0; font-weight:650; }
+.intro { color:#6e7481; font-size:14px; line-height:1.8; margin:14px 0 22px; }
+.case-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.case-card { background:white; border:1px solid #e4e7ec; border-radius:10px; padding:20px 22px; }
+.card-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+h2 { font-size:15px; margin:0; font-weight:600; }
+.badge { background:#fff2e8; color:#a65717; border-radius:4px; padding:3px 7px; font-size:12px; }
+.badge.editable { background:#e8f6ef; color:#18834f; }
+.case-card p { color:#8b909b; font-size:12px; margin:12px 0 16px; }
+.saved-value { margin:16px 0; padding:10px 12px; border-radius:5px; background:#f5f7fa; display:flex; justify-content:space-between; gap:10px; font-size:12px; }
+.saved-value span { color:#787f8d; }
+code { color:#37445e; font-family:ui-monospace,monospace; }
+.card-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.event-count { font-size:11px; color:#7a8190; }
+@media(max-width:700px) { main { padding:24px 15px; } h1 { font-size:21px; } .case-grid { grid-template-columns:1fr; } .case-card { padding:20px; } }
+</style></head>
+<body><div id="app"></div>
+<script src="https://unpkg.com/vue@3.5.47/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/tdesign-vue-next@1.21.1/dist/tdesign.min.js"></script>
+<script>const { createApp, defineComponent, h, ref } = Vue;
+const { RangeInput, Form, Button } = TDesign;
+
+const cases = [
+  { id: 'component-readonly', source: 'component', locked: true, title: '组件 readonly = true' },
+  { id: 'form-readonly', source: 'form', locked: true, title: '继承 Form 的只读状态' },
+  { id: 'component-override', source: 'override', locked: false, title: '组件显式允许编辑' },
+  { id: 'editable', source: 'component', locked: false, title: '普通可编辑对照组' },
+];
+const Case = defineComponent({
+  props: { item: Object },
+  setup(props) {
+    const item = props.item;
+    const readonly = ref(item.locked);
+    const value = ref(['100', '500']);
+    const changes = ref(0);
+    const clears = ref(0);
+    const reset = () => { value.value = ['100', '500']; changes.value = 0; clears.value = 0; };
+    const input = () => h(RangeInput, {
+      value: value.value,
+      clearable: true,
+      readonly: item.source === 'form' ? undefined : readonly.value,
+      onChange: (next) => { value.value = next; changes.value++; },
+      onClear: () => clears.value++,
+    });
+    return () => h('section', { class: 'case-card', 'data-case': item.id }, [
+      h('div', { class: 'card-heading' }, [h('h2', item.title), h('span', { class: ['badge', !readonly.value && 'editable'] }, readonly.value ? '只读' : '可编辑')]),
+      h('p', item.source === 'override' ? 'Form readonly = true / RangeInput readonly = false' : 'clearable = true / showClearIconOnEmpty = false'),
+      item.source === 'form' || item.source === 'override' ? h(Form, { readonly: item.source === 'override' || readonly.value }, { default: input }) : input(),
+      h('div', { class: 'saved-value' }, [h('span', '已绑定的值'), h('code', { 'data-value': '' }, JSON.stringify(value.value))]),
+      h('div', { class: 'card-footer' }, [
+        h(Button, { variant: 'outline', theme: 'primary', onClick: () => item.locked ? readonly.value = !readonly.value : reset() }, { default: () => item.locked ? (readonly.value ? '切换为可编辑' : '恢复只读') : '重置数值' }),
+        h('span', { class: 'event-count' }, `change: ${changes.value} / clear: ${clears.value}`),
+      ]),
+    ]);
+  },
+});
+createApp(defineComponent({ setup() {
+  const reset = ref(0);
+  return () => h('main', [
+    h('div', { class: 'eyebrow' }, 'TDesign Vue Next / RangeInput'),
+    h('div', { class: 'page-heading' }, [h('h1', '范围输入框 · 只读与清空'), h(Button, { theme: 'primary', onClick: () => reset.value++ }, { default: () => '重置示例' })]),
+    h('p', { class: 'intro' }, '只读时已有数值应被保留。悬停输入框并检查清空入口，观察下方绑定值与事件次数；切换为可编辑后可验证正常清空。'),
+    h('div', { class: 'case-grid' }, cases.map(item => h(Case, { item, key: `${item.id}-${reset.value}` }))),
+  ]);
+}})).mount('#app');</script></body></html>
